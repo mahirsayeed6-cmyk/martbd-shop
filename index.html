@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MARTBD Marketplace</title>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial}
+body{background:#f2f3f7;color:#222}
+header{background:#171b2b;color:white;padding:17px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:24px;font-weight:bold;color:#ff7043}
+button{border:0;border-radius:7px;padding:12px;background:#ff7043;color:white;cursor:pointer}
+.top-btn{background:#30374c}
+.search{padding:15px;background:white}
+input,select{width:100%;padding:13px;margin:8px 0;border:1px solid #ddd;border-radius:7px}
+.banner{margin:15px;padding:40px 15px;text-align:center;color:white;border-radius:12px;background:linear-gradient(120deg,#171b2b,#ff7043)}
+.banner h1{margin-bottom:12px}
+section{padding:18px}
+h2{margin-bottom:15px}
+.products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{background:white;border-radius:10px;overflow:hidden;padding-bottom:12px}
+.card img{width:100%;height:140px;object-fit:cover}
+.card h3{font-size:15px;padding:10px}
+.price{color:#ff5722;font-weight:bold;padding:0 10px 10px}
+.card button{margin:0 10px;width:calc(100% - 20px)}
+.panel{background:white;padding:17px;border-radius:10px;margin:15px}
+.hidden{display:none}
+footer{background:#171b2b;color:white;text-align:center;padding:25px;margin-top:30px}
+.small{font-size:12px;color:#777;margin:5px 0}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">🛍 MARTBD</div>
+  <button class="top-btn" onclick="showCart()">
+    🛒 Cart (<span id="count">0</span>)
+  </button>
+</header>
+
+<div class="banner">
+  <h1>Welcome to MARTBD!</h1>
+  <p>Buy & Sell Everything Online</p>
+  <br>
+  <button onclick="document.getElementById('shop').scrollIntoView()">
+    Shop Now →
+  </button>
+</div>
+
+<section>
+  <h2>🔍 Search Products</h2>
+  <input id="search" placeholder="Search products..." oninput="renderProducts()">
+</section>
+
+<section>
+  <h2>🏪 Seller Center</h2>
+  <div class="panel">
+    <h3>Become a Seller!</h3>
+    <p class="small">Create your shop and add your products.</p>
+    <button onclick="openSeller()">Open Seller Dashboard</button>
+  </div>
+</section>
+
+<div id="sellerPanel" class="panel hidden">
+  <h2>🏪 Seller Dashboard</h2>
+
+  <label>Shop Name</label>
+  <input id="shopName" placeholder="Your Shop Name">
+
+  <label>Product Name</label>
+  <input id="productName" placeholder="Product name">
+
+  <label>Product Price (BDT)</label>
+  <input id="productPrice" type="number" placeholder="Example: 500">
+
+  <label>Category</label>
+  <select id="category">
+    <option>Electronics</option>
+    <option>Fashion</option>
+    <option>Shoes</option>
+    <option>Beauty</option>
+    <option>Home</option>
+    <option>Other</option>
+  </select>
+
+  <label>Product Image URL</label>
+  <input id="productImage" placeholder="https://example.com/image.jpg">
+
+  <button onclick="addProduct()">➕ Add Product</button>
+  <button onclick="closeSeller()" style="background:#555">Close</button>
+
+  <p class="small">
+    এটি একটি Demo Seller Panel।
+  </p>
+</div>
+
+<section id="shop">
+  <h2>🔥 All Products</h2>
+  <div class="products" id="productList"></div>
+</section>
+
+<footer>
+  <h2>MARTBD</h2>
+  <p>Multi-Vendor Online Marketplace</p>
+  <p>© 2026 MARTBD</p>
+</footer>
+
+<script>
+
+let products = JSON.parse(
+  localStorage.getItem("martbd_products") || "[]"
+);
+
+let cart = [];
+
+const demoProducts = [
+ {
+  name:"Wireless Headphone",
+  price:850,
+  category:"Electronics",
+  shop:"MARTBD Store",
+  image:"https://images.unsplash.com/photo-1505740420928-5e560c06d30f?w=500"
+ },
+ {
+  name:"Smartphone",
+  price:12500,
+  category:"Electronics",
+  shop:"MARTBD Store",
+  image:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=500"
+ },
+ {
+  name:"Stylish T-Shirt",
+  price:450,
+  category:"Fashion",
+  shop:"MARTBD Store",
+  image:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500"
+ },
+ {
+  name:"Sports Shoes",
+  price:1200,
+  category:"Shoes",
+  shop:"MARTBD Store",
+  image:"https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500"
+ }
+];
+
+function renderProducts(){
+
+ const list=document.getElementById("productList");
+ const query=document.getElementById("search").value.toLowerCase();
+
+ const all=[...demoProducts,...products];
+
+ const filtered=all.filter(p=>
+   (p.name+" "+p.category+" "+p.shop)
+   .toLowerCase().includes(query)
+ );
+
+ if(filtered.length===0){
+   list.innerHTML="<p>No products found!</p>";
+   return;
+ }
+
+ list.innerHTML=filtered.map((p,i)=>`
+   <div class="card">
+     <img src="${escapeHTML(p.image)}" alt="Product"
+     onerror="this.src='https://placehold.co/400x300?text=Product'">
+
+     <h3>${escapeHTML(p.name)}</h3>
+     <div class="price">৳ ${p.price}</div>
+     <p class="small" style="padding:0 10px">
+       ${escapeHTML(p.shop)}
+     </p>
+
+     <button onclick="addCart(${i})">
+       Add to Cart
+     </button>
+   </div>
+ `).join("");
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
+
+function openSeller(){
+ document.getElementById("sellerPanel")
+ .classList.remove("hidden");
+}
+
+function closeSeller(){
+ document.getElementById("sellerPanel")
+ .classList.add("hidden");
+}
+
+function addProduct(){
+
+ const shop=document.getElementById("shopName").value.trim();
+ const name=document.getElementById("productName").value.trim();
+ const price=Number(document.getElementById("productPrice").value);
+ const category=document.getElementById("category").value;
+ const image=document.getElementById("productImage").value.trim();
+
+ if(!shop || !name || !price || price<1 || !image){
+   alert("Please fill all fields correctly!");
+   return;
+ }
+
+ if(!/^https?:\/\//i.test(image)){
+   alert("Please enter a valid image URL!");
+   return;
+ }
+
+ products.push({
+   shop,name,price,category,image
+ });
+
+ localStorage.setItem(
+   "martbd_products",
+   JSON.stringify(products)
+ );
+
+ document.getElementById("productName").value="";
+ document.getElementById("productPrice").value="";
+ document.getElementById("productImage").value="";
+
+ renderProducts();
+
+ alert("Product added successfully!");
+
+ document.getElementById("shop").scrollIntoView();
+}
+
+function addCart(index){
+
+ const all=[...demoProducts,...products];
+ cart.push(all[index]);
+
+ document.getElementById("count").innerText=cart.length;
+
+ alert("Product added to cart!");
+}
+
+function showCart(){
+
+ if(cart.length===0){
+   alert("Your cart is empty!");
+   return;
+ }
+
+ let total=0;
+ let message="YOUR CART\n\n";
+
+ cart.forEach(p=>{
+   message+=p.name+" - ৳"+p.price+"\n";
+   total+=p.price;
+ });
+
+ message+="\nTotal: ৳"+total;
+
+ alert(message);
+}
+
+renderProducts();
+
+</script>
+</body>
+</html>
